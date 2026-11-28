@@ -1,8 +1,9 @@
 import abc
+import copy
 import json
 from collections.abc import Generator
 from typing import Any
-import copy
+
 import tomlkit as toml
 
 import config

@@ -17,11 +17,11 @@ import main
 
 
 @dataclasses.dataclass()
-class Sector:
+class Container:
     readable_name: str
     path: Path
     html_description: str
-    callback: Callable[[str], Coroutine[None, None, tuple[bool, str]]]
+    callback: Callable[[str], tuple[bool, str]]
     upload_hint: str
 
 
@@ -29,7 +29,7 @@ def reload_page(_: ClickEventArguments, btn: Button, spn: Spinner, lbl: Label) -
     btn.set_enabled(False)
     spn.set_visibility(True)
     lbl.set_visibility(True)
-    main.page()  # Confusing, eh?
+    ui.navigate.to(main.page)  # Confusing, eh?
 
 
 def test_data(path: str, obj: dict, valid_keys: tuple[str, ...]) -> tuple[bool, str]:
@@ -39,7 +39,7 @@ def test_data(path: str, obj: dict, valid_keys: tuple[str, ...]) -> tuple[bool, 
         return False, "Invalid file structure!"
 
 
-async def test_save(path: str) -> tuple[bool, str]:
+def test_save(path: str) -> tuple[bool, str]:
     try:
         with open(path) as f:
             potential_file = json.load(f)
@@ -52,7 +52,7 @@ async def test_save(path: str) -> tuple[bool, str]:
         return False, "Not a JSON file!"
 
 
-async def test_database(path: str) -> tuple[bool, str]:
+def test_database(path: str) -> tuple[bool, str]:
     try:
         with open(path) as f:
             potential_file = toml.load(f)
@@ -64,7 +64,7 @@ async def test_database(path: str) -> tuple[bool, str]:
 async def handle_test(
     args: ClickEventArguments,
     path: Coroutine[None, None, tuple[str, ...] | None],
-    callback: Callable[[str], Coroutine[None, None, tuple[bool, str]]],
+    callback: Callable[[str], tuple[bool, str]],
     ico: Icon,
     lbl: Label,
 ) -> None:
@@ -77,7 +77,7 @@ async def handle_test(
         return
 
     # We ensure only one file can be uploaded, so indexing this is safe
-    res, message_or_path = await callback(p[0])
+    res, message_or_path = callback(p[0])
     ico.classes.clear()
     lbl.classes.clear()
 
@@ -103,8 +103,8 @@ async def handle_test(
 
 @ui.page("/error")
 def page() -> None:
-    sectors = [
-        Sector(
+    containers = [
+        Container(
             "game save",
             config.game_save,
             "Save file not found. PLACEHOLDER INSTRUCTIONS",
@@ -118,7 +118,7 @@ def page() -> None:
             test_save,
             "Black Jacket saves (*.json)",
         ),
-        Sector(
+        Container(
             "database",
             config.database_file,
             "Database file not found. Get the latest version from <a "
@@ -129,19 +129,21 @@ def page() -> None:
         ),
     ]
 
-    ui.label("One or more files needed for the program to run could not be found. Please locate them manually.")
+    ui.label(
+        "One or more files needed for the program to run could not be found. Please locate them manually."
+    )
 
     with ui.grid(columns=2).classes("size-full"):
-        for sector in sectors:
+        for container in containers:
             with ui.card().classes("w-full") as card:
-                if sector.path.exists():
+                if container.path.exists():
                     card.classes("justify-center items-center")
                     ui.icon("done", size="500%", color="positive")
-                    ui.label(f"No action needed for {sector.readable_name}.")
+                    ui.label(f"No action needed for {container.readable_name}.")
                 else:
                     # NiceGUI can't embed links in text...
                     # Turning off sanitisation, because otherwise the target param will get stripped
-                    ui.html(sector.html_description, sanitize=False)
+                    ui.html(container.html_description, sanitize=False)
 
                     btn_find = ui.button("Find File")
 
@@ -150,7 +152,7 @@ def page() -> None:
                         lbl_status = ui.label().set_visibility(False)
 
                     btn_find.on_click(
-                        lambda a, uh=sector.upload_hint, cb=sector.callback, ic=ico_status, lb=lbl_status: handle_test(
+                        lambda a, uh=container.upload_hint, cb=container.callback, ic=ico_status, lb=lbl_status: handle_test(
                             a,
                             app.native.main_window.create_file_dialog(file_types=(uh,)),
                             cb,
