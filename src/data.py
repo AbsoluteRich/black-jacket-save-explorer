@@ -2,7 +2,7 @@ import abc
 import json
 from collections.abc import Generator
 from typing import Any
-
+import copy
 import tomlkit as toml
 
 import config
@@ -56,7 +56,8 @@ class Save(File):
                 }
             )
         else:
-            self.data["DeckSave"]["GameCardSaves"].append(card_data)
+            # THE HORRORS
+            self.data["DeckSave"]["GameCardSaves"].append(copy.deepcopy(card_data))
 
         # Since this uses the underlying dictionary rather than calling __setitem__, we have to save manually here
         self.save()

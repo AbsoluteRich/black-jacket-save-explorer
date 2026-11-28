@@ -113,6 +113,7 @@ class CardViewer:
     def render(self) -> None:
         cards = self.save["DeckSave"]["GameCardSaves"]
         self.lbl_card.set_text(f"Cards ({len(cards)})")
+        self.grd_card.clear()  # Refreshable method doesn't do this??
 
         with self.grd_card:
             for card_index in range(len(cards)):
@@ -193,26 +194,27 @@ def page() -> None:
         ui.label("Placeholder!")
 
     # Footer
-    with ui.footer().classes("bg-slate-900"):
-        with ui.row().classes("size-full"):
+    with ui.footer().classes("bg-dark"):
+        with ui.row().classes("w-full justify-between items-center"):
             # Seed - changing it is unlikely to have useful results, so this is read-only
-            with ui.row().classes("items-center gap-2 no-wrap"):
+            with ui.row().classes("gap-2 no-wrap"):
                 ui.label("Seed: ").classes("font-bold")
                 lbl_seed = ui.label()
 
             # Stash coins
-            with ui.row().classes("items-center gap-2 no-wrap"):
+            with ui.row().classes("gap-2 no-wrap"):
                 ui.label("Stash Coins: ").classes("font-bold")
                 num_stash = (
                     ui.number(min=0, value=0).props("dense dark").classes("w-20")
                 )
 
             # Winner pot coins
-            with ui.row().classes("items-center gap-2 no-wrap"):
+            with ui.row().classes("gap-2 no-wrap"):
                 ui.label("Winner's Pot Coins: ").classes("font-bold")
                 num_pot = ui.number(min=0, value=0).props("dense dark").classes("w-20")
 
-            btn_edit = ui.button("Edit Other Values").props("dense")
+            with ui.row().classes("no-wrap"):
+                btn_edit = ui.button("Edit Other Values")
 
     # Bind functionality to UI
     cv = CardViewer(save, database, wiki, lbl_cards, grd_cards)
