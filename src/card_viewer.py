@@ -1,3 +1,4 @@
+import math
 from collections.abc import Callable
 
 import mwcleric as mw
@@ -196,6 +197,20 @@ def page() -> None:
     # Footer
     with ui.footer().classes("bg-dark"):
         with ui.row().classes("w-full justify-between items-center"):
+            # Playtime
+            with ui.row().classes("gap-2 no-wrap"):
+                # https://stackoverflow.com/a/775075
+                m, s = divmod(save["SecondsPlayed"], 60)
+                h, m = divmod(m, 60)
+
+                s = math.floor(s)
+                m = math.floor(m)
+                h = math.floor(h)
+
+                ui.icon("timer")
+                ui.label("Playtime: ").classes("font-bold")
+                ui.label(f"{h}h {m}m {s}s")
+
             # Seed - changing it is unlikely to have useful results, so this is read-only
             with ui.row().classes("gap-2 no-wrap"):
                 ui.label("Seed: ").classes("font-bold")
