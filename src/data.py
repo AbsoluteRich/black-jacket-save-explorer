@@ -26,8 +26,9 @@ class File(abc.ABC):
         pass
 
 
-class Save(File):
+class Save(File, dict):
     def __init__(self) -> None:
+        super().__init__()
         with open(config.game_save) as f:
             self.data = json.load(f)
 

@@ -202,6 +202,7 @@ def page() -> None:
 
     # Initialise all UI elements
     lbl_cards = ui.label("Cards").classes("text-lg font-bold")
+    ui.label("Changes will only take effect when you Quit to Menu and Continue. Right click on a card to see options.")
 
     # Card viewer
     with ui.card().classes("w-full"):
@@ -265,5 +266,5 @@ def page() -> None:
     }
 
     # WARNING: Abstraction breaking occurs here
-    num_stash.bind_value(save.data, "PlayerCoins").on_value_change(save.save)
-    num_pot.bind_value(save.data, "WinnersPotCoins").on_value_change(save.save)
+    num_stash.bind_value(save, "PlayerCoins")
+    num_pot.bind_value(save, "WinnersPotCoins")
