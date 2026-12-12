@@ -2,6 +2,7 @@ import math
 from collections.abc import Callable
 
 import mwcleric as mw
+import requests.exceptions
 from nicegui import ui
 from nicegui.elements.dialog import Dialog
 from nicegui.elements.grid import Grid
@@ -19,14 +20,18 @@ class CardViewer:
         self,
         s: data.Save,
         db: data.Database,
-        w: mw.wikigg_client.Site,
+        w: mw.wikigg_client.Site | None,
         lbl_card: Label,
         grd_card: Grid,
     ) -> None:
         self.save = s
         self.db = db
 
-        self.images = wiki_images.ImageFetcher(w)
+        if w is None:
+            self.offline = True
+        else:
+            self.offline = False
+            self.images = wiki_images.ImageFetcher(w)
 
         self.lbl_card = lbl_card
         self.grd_card = grd_card
@@ -130,21 +135,28 @@ class CardViewer:
 
                 # Process GUID name mapping
                 group, suit_or_set, value = res
-                file_name = game.get_wiki_name(group, suit_or_set, value)
 
-                # Get image from the Black Jacket wiki (WARNING: API requests begin here)
-                success, url = self.images.get_url(file_name)
+                if self.offline:
+                    img_card = ui.interactive_image(size=(300, 525)).classes(
+                        "bg-[#DEBA7C] w-24 grid place-items-center"
+                    )
+                    with img_card:
+                        ui.label(
+                            game.get_readable_name(group, suit_or_set, value)
+                        ).classes("text-center")
+                else:
+                    # Get image from the Black Jacket wiki (WARNING: API requests begin here)
+                    file_name = game.get_wiki_name(group, suit_or_set, value)
+                    success, url = self.images.get_url(file_name)
 
-                if not success:
-                    ui.label(f"Image not found: {file_name}")
-                    continue
+                    if not success:
+                        ui.label(f"Image not found: {file_name}")
+                        continue
+
+                    img_card = ui.image(url).classes("w-24").props("fit=contain")
 
                 # Create a new image
-                with ui.image().classes("w-24").props(
-                    "fit=contain"
-                ) as img_card, ui.context_menu():
-                    img_card.set_source(url)
-
+                with img_card, ui.context_menu():
                     ui.menu_item(
                         "Duplicate",
                         on_click=lambda c=card_index: self.duplicate_card(c),
@@ -178,10 +190,17 @@ class CardViewer:
 def page() -> None:
     save = data.Save()
     database = data.Database()
-    wiki = mw.wikigg_client.Site("blackjacket.wiki.gg", path="/")
+
+    try:
+        wiki = mw.wikigg_client.Site("blackjacket.wiki.gg", path="/")
+    except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+        wiki = None
+        ui.notify(
+            f"A connection to the Black Jacket Wiki could not be established. The program is running in offline mode.",
+            type="negative",
+        )
 
     # Initialise all UI elements
-    ui.menu()
     lbl_cards = ui.label("Cards").classes("text-lg font-bold")
 
     # Card viewer
