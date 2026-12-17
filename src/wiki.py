@@ -21,3 +21,21 @@ class ImageFetcher:
             else:
                 self.good_cache[file_name] = image.imageinfo["url"]
                 return True, self.good_cache[file_name]
+
+
+def get_file_name(group: str, suit_or_set: str, value: str) -> str:
+    group = group.title()
+    suit_or_set = suit_or_set.title()
+
+    if value.endswith(" (Difficulty)"):
+        value = value[: -len(" (Difficulty)")]
+
+    if value == "???":
+        value = "Anglerfish"
+
+    if group.casefold() == "face":
+        result = f"Card {suit_or_set} {value}.png"
+    else:
+        result = f"Card {suit_or_set} {value} {group}.png"
+
+    return result

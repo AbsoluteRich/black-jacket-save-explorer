@@ -11,7 +11,7 @@ from nicegui.elements.select import Select
 
 import data
 import game
-import wiki_images
+import wiki
 
 
 class CardViewer:
@@ -31,7 +31,7 @@ class CardViewer:
             self.offline = True
         else:
             self.offline = False
-            self.images = wiki_images.ImageFetcher(w)
+            self.images = wiki.ImageFetcher(w)
 
         self.lbl_card = lbl_card
         self.grd_card = grd_card
@@ -146,7 +146,7 @@ class CardViewer:
                         ).classes("text-center")
                 else:
                     # Get image from the Black Jacket wiki (WARNING: API requests begin here)
-                    file_name = game.get_wiki_name(group, suit_or_set, value)
+                    file_name = wiki.get_file_name(group, suit_or_set, value)
                     success, url = self.images.get_url(file_name)
 
                     if not success:
@@ -192,9 +192,9 @@ def page() -> None:
     database = data.Database()
 
     try:
-        wiki = mw.wikigg_client.Site("blackjacket.wiki.gg", path="/")
+        bjw = mw.wikigg_client.Site("blackjacket.wiki.gg", path="/")
     except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
-        wiki = None
+        bjw = None
         ui.notify(
             f"A connection to the Black Jacket Wiki could not be established. The program is running in offline mode.",
             type="negative",
@@ -202,7 +202,9 @@ def page() -> None:
 
     # Initialise all UI elements
     lbl_cards = ui.label("Cards").classes("text-lg font-bold")
-    ui.label("Changes will only take effect when you Quit to Menu and Continue. Right click on a card to see options.")
+    ui.label(
+        "Changes will only take effect when you Quit to Menu and Continue. Right click on a card to see options."
+    )
 
     # Card viewer
     with ui.card().classes("w-full"):
@@ -252,7 +254,7 @@ def page() -> None:
                 btn_edit = ui.button("Edit Other Values")
 
     # Bind functionality to UI
-    cv = CardViewer(save, database, wiki, lbl_cards, grd_cards)
+    cv = CardViewer(save, database, bjw, lbl_cards, grd_cards)
     btn_add.on_click(cv.add_card)
     # Todo: This can be implemented with ui.json_editor
     btn_edit.on_click(lambda: ui.notify("This feature is a work in progress!"))

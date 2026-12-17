@@ -31,21 +31,3 @@ def get_readable_name(group: str, suit_or_set: str, value: str) -> str:
             result += f" of {suit_or_set.title()}"
 
     return result
-
-
-def get_wiki_name(group: str, suit_or_set: str, value: str) -> str:
-    group = group.title()
-    suit_or_set = suit_or_set.title()
-
-    if value.endswith(" (Difficulty)"):
-        value = value[: -len(" (Difficulty)")]
-
-    if value == "???":
-        value = "Anglerfish"
-
-    if group.casefold() == "face":
-        result = f"Card {suit_or_set} {value}.png"
-    else:
-        result = f"Card {suit_or_set} {value} {group}.png"
-
-    return result
